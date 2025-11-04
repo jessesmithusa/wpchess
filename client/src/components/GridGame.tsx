@@ -14,21 +14,21 @@ interface Player {
 export default function GridGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [defenders, setDefenders] = useState<Player[]>([
-    { x: 0, y: 1, type: 'X', id: 1 },
-    { x: 0, y: 3, type: 'X', id: 2 },
-    { x: 0, y: 5, type: 'X', id: 3 },
-    { x: 0, y: 7, type: 'X', id: 4 },
-    { x: 0, y: 9, type: 'X', id: 5 },
-    { x: 0, y: 11, type: 'X', id: 6 },
+    { x: 1, y: 1, type: 'X', id: 1 },
+    { x: 3, y: 1, type: 'X', id: 2 },
+    { x: 5, y: 1, type: 'X', id: 3 },
+    { x: 9, y: 1, type: 'X', id: 4 },
+    { x: 11, y: 1, type: 'X', id: 5 },
+    { x: 13, y: 1, type: 'X', id: 6 },
   ]);
 
   const [attackers, setAttackers] = useState<Player[]>([
-    { x: 15, y: 25, type: 'O', id: 7 },
-    { x: 15, y: 23, type: 'O', id: 8 },
-    { x: 15, y: 21, type: 'O', id: 9 },
-    { x: 15, y: 19, type: 'O', id: 10 },
-    { x: 15, y: 17, type: 'O', id: 11 },
-    { x: 15, y: 15, type: 'O', id: 12 },
+    { x: 1, y: 25, type: 'O', id: 7 },
+    { x: 3, y: 25, type: 'O', id: 8 },
+    { x: 5, y: 25, type: 'O', id: 9 },
+    { x: 9, y: 25, type: 'O', id: 10 },
+    { x: 11, y: 25, type: 'O', id: 11 },
+    { x: 13, y: 25, type: 'O', id: 12 },
   ]);
 
   useEffect(() => {
