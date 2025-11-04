@@ -1,36 +1,65 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useGridGame, GameState } from '../lib/stores/useGridGame';
 
 const GRID_WIDTH = 16;
 const GRID_HEIGHT = 26;
 const CELL_SIZE = 30;
 
-interface Player {
-  x: number;
-  y: number;
-  type: 'O' | 'X';
-  id: number;
-}
+// Example movement algorithm - defenders move up, attackers move down
+const exampleAlgorithm = (state: GameState): GameState => {
+  const newDefenders = state.defenders.map(p => ({
+    ...p,
+    y: Math.min(p.y + 1, GRID_HEIGHT - 1),
+  }));
+  
+  const newAttackers = state.attackers.map(p => ({
+    ...p,
+    y: Math.max(p.y - 1, 0),
+  }));
+  
+  return {
+    defenders: newDefenders,
+    attackers: newAttackers,
+    turn: state.turn + 1,
+  };
+};
 
 export default function GridGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [defenders, setDefenders] = useState<Player[]>([
-    { x: 1, y: 1, type: 'X', id: 1 },
-    { x: 3, y: 1, type: 'X', id: 2 },
-    { x: 5, y: 1, type: 'X', id: 3 },
-    { x: 9, y: 1, type: 'X', id: 4 },
-    { x: 11, y: 1, type: 'X', id: 5 },
-    { x: 13, y: 1, type: 'X', id: 6 },
-  ]);
+  const {
+    currentState,
+    currentTurn,
+    history,
+    isPlaying,
+    playSpeed,
+    stepForward,
+    stepBackward,
+    play,
+    pause,
+    reset,
+    executeTurn,
+    setPlaySpeed,
+  } = useGridGame();
 
-  const [attackers, setAttackers] = useState<Player[]>([
-    { x: 1, y: 25, type: 'O', id: 7 },
-    { x: 3, y: 25, type: 'O', id: 8 },
-    { x: 5, y: 25, type: 'O', id: 9 },
-    { x: 9, y: 25, type: 'O', id: 10 },
-    { x: 11, y: 25, type: 'O', id: 11 },
-    { x: 13, y: 25, type: 'O', id: 12 },
-  ]);
+  // Auto-play functionality
+  useEffect(() => {
+    if (!isPlaying) return;
+    
+    const interval = setInterval(() => {
+      const state = useGridGame.getState();
+      if (state.currentTurn >= state.history.length - 1) {
+        // Execute new turn
+        state.executeTurn(exampleAlgorithm);
+      } else {
+        // Step forward through history
+        state.stepForward();
+      }
+    }, playSpeed);
 
+    return () => clearInterval(interval);
+  }, [isPlaying, playSpeed]);
+
+  // Render grid
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -42,7 +71,7 @@ export default function GridGame() {
     ctx.fillStyle = '#1a1a1a';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw grid lines (invisible in final, but helpful for debugging)
+    // Draw grid lines
     ctx.strokeStyle = '#333';
     ctx.lineWidth = 0.5;
     for (let x = 0; x <= GRID_WIDTH; x++) {
@@ -58,7 +87,7 @@ export default function GridGame() {
       ctx.stroke();
     }
 
-    // Draw bottom goal (x: 7-9, y: 0-1) - remember y is flipped in canvas
+    // Draw bottom goal (x: 7-9, y: 0-1)
     ctx.fillStyle = '#3B82F6';
     ctx.fillRect(
       7 * CELL_SIZE,
@@ -77,7 +106,7 @@ export default function GridGame() {
     );
 
     // Draw defenders (X)
-    defenders.forEach(player => {
+    currentState.defenders.forEach(player => {
       const canvasY = GRID_HEIGHT - player.y - 1;
       ctx.fillStyle = '#EF4444';
       ctx.fillRect(
@@ -87,14 +116,18 @@ export default function GridGame() {
         CELL_SIZE - 10
       );
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 16px Arial';
+      ctx.font = 'bold 14px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('X', player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
+      
+      // Draw player ID
+      ctx.font = '8px Arial';
+      ctx.fillText(player.id, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
     });
 
     // Draw attackers (O)
-    attackers.forEach(player => {
+    currentState.attackers.forEach(player => {
       const canvasY = GRID_HEIGHT - player.y - 1;
       ctx.fillStyle = '#10B981';
       ctx.fillRect(
@@ -104,10 +137,14 @@ export default function GridGame() {
         CELL_SIZE - 10
       );
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 16px Arial';
+      ctx.font = 'bold 14px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('O', player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
+      
+      // Draw player ID
+      ctx.font = '8px Arial';
+      ctx.fillText(player.id, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
     });
 
     // Draw coordinate labels
@@ -127,17 +164,84 @@ export default function GridGame() {
       ctx.fillText(y.toString(), -5, gridY * CELL_SIZE + CELL_SIZE / 2);
     }
 
-  }, [defenders, attackers]);
+  }, [currentState]);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 p-4">
-      <div className="mb-4 text-white">
-        <h1 className="text-2xl font-bold mb-2">Grid-Based Game</h1>
+      <div className="mb-4 text-white text-center">
+        <h1 className="text-2xl font-bold mb-2">Turn-Based Grid Game</h1>
         <p className="text-sm text-gray-400">
           Grid: {GRID_WIDTH} × {GRID_HEIGHT} units | Origin (0,0) at bottom-left
         </p>
+        <p className="text-sm text-gray-400">
+          Turn: {currentTurn} / {history.length - 1}
+        </p>
       </div>
       
+      {/* Playback Controls */}
+      <div className="mb-4 bg-gray-800 p-4 rounded-lg">
+        <div className="flex items-center gap-2 mb-3">
+          <button
+            onClick={stepBackward}
+            disabled={currentTurn === 0}
+            className="px-4 py-2 bg-blue-600 text-white rounded disabled:bg-gray-600 disabled:cursor-not-allowed hover:bg-blue-700"
+          >
+            ⏮ Step Back
+          </button>
+          
+          {isPlaying ? (
+            <button
+              onClick={pause}
+              className="px-6 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700"
+            >
+              ⏸ Pause
+            </button>
+          ) : (
+            <button
+              onClick={play}
+              className="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+            >
+              ▶ Play
+            </button>
+          )}
+          
+          <button
+            onClick={stepForward}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Step Forward ⏭
+          </button>
+          
+          <button
+            onClick={() => executeTurn(exampleAlgorithm)}
+            className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
+          >
+            Execute Turn
+          </button>
+          
+          <button
+            onClick={reset}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            🔄 Reset
+          </button>
+        </div>
+        
+        <div className="flex items-center gap-2 text-white text-sm">
+          <label>Speed:</label>
+          <input
+            type="range"
+            min="100"
+            max="2000"
+            step="100"
+            value={playSpeed}
+            onChange={(e) => setPlaySpeed(Number(e.target.value))}
+            className="w-32"
+          />
+          <span>{playSpeed}ms</span>
+        </div>
+      </div>
+
       <div className="relative bg-black p-4 rounded-lg">
         <canvas
           ref={canvasRef}
@@ -147,22 +251,28 @@ export default function GridGame() {
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-4 text-white">
+      <div className="mt-4 grid grid-cols-2 gap-4 text-white max-w-4xl">
         <div className="bg-gray-800 p-4 rounded">
-          <h3 className="font-bold mb-2">Defenders (X) - Red</h3>
-          <ul className="text-sm space-y-1">
-            {defenders.map(d => (
-              <li key={d.id}>Player {d.id}: ({d.x}, {d.y})</li>
+          <h3 className="font-bold mb-2 text-red-400">Defenders (X) - Red</h3>
+          <div className="text-xs space-y-1 font-mono">
+            {currentState.defenders.map(d => (
+              <div key={d.id} className="flex justify-between">
+                <span>{d.id}:</span>
+                <span>({d.x}, {d.y})</span>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
         <div className="bg-gray-800 p-4 rounded">
-          <h3 className="font-bold mb-2">Attackers (O) - Green</h3>
-          <ul className="text-sm space-y-1">
-            {attackers.map(a => (
-              <li key={a.id}>Player {a.id}: ({a.x}, {a.y})</li>
+          <h3 className="font-bold mb-2 text-green-400">Attackers (O) - Green</h3>
+          <div className="text-xs space-y-1 font-mono">
+            {currentState.attackers.map(a => (
+              <div key={a.id} className="flex justify-between">
+                <span>{a.id}:</span>
+                <span>({a.x}, {a.y})</span>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       </div>
     </div>
