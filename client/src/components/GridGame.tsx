@@ -362,15 +362,14 @@ export default function GridGame() {
   }, [currentState, selectedPlayer]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 p-4">
-      <div className="mb-4 text-white text-center">
+    <div className="min-h-screen bg-gray-900">
+      {/* Header */}
+      <div className="bg-gray-800 border-b border-gray-700 p-4 text-white">
         <h1 className="text-2xl font-bold mb-2">Turn-Based Grid Game</h1>
-        <p className="text-sm text-gray-400">
-          Grid: {GRID_WIDTH} × {GRID_HEIGHT} units | Origin (0,0) at bottom-left
-        </p>
-        <p className="text-sm text-gray-400">
-          Turn: {currentTurn} / {history.length - 1}
-        </p>
+        <div className="flex flex-wrap gap-4 text-sm text-gray-400">
+          <span>Grid: {GRID_WIDTH} × {GRID_HEIGHT} units | Origin (0,0) at bottom-left</span>
+          <span>Turn: {currentTurn} / {history.length - 1}</span>
+        </div>
         {selectedPlayer && (
           <p className="text-sm text-yellow-400 font-bold mt-2">
             Selected: {selectedPlayer} - Press 1,2,3,5,6,c to change display character
@@ -383,9 +382,14 @@ export default function GridGame() {
         )}
       </div>
 
-      {/* Play Management */}
-      <div className="mb-4 bg-gray-800 p-4 rounded-lg">
-        <h3 className="text-white font-bold mb-3">Saved Plays</h3>
+      {/* Main Content - Sidebar + Game */}
+      <div className="flex flex-col lg:flex-row min-h-[calc(100vh-140px)]">
+        {/* Sidebar - Admin Controls */}
+        <div className="w-full lg:w-96 bg-gray-800 overflow-y-auto p-4 space-y-4 max-h-[calc(100vh-140px)]">
+          
+          {/* Play Management */}
+          <div className="bg-gray-700 p-4 rounded-lg">
+            <h3 className="text-white font-bold mb-3">Saved Plays</h3>
         
         {/* Save New Play */}
         <div className="flex gap-2 mb-3">
@@ -458,17 +462,17 @@ export default function GridGame() {
           </p>
         )}
 
-        {isPlayingPlay && selectedPlayId && (
-          <div className="mt-3 text-white text-sm">
-            <p>Playing: {savedPlays.find(p => p.id === selectedPlayId)?.name}</p>
-            <p>Step {currentTurn + 1} of {history.length}</p>
+            {isPlayingPlay && selectedPlayId && (
+              <div className="mt-3 text-white text-sm">
+                <p>Playing: {savedPlays.find(p => p.id === selectedPlayId)?.name}</p>
+                <p>Step {currentTurn + 1} of {history.length}</p>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Phase Management */}
-      {selectedPlayId && normalizedCurrentPlay && (
-        <div className="mb-4 bg-gray-800 p-4 rounded-lg">
+          {/* Phase Management */}
+          {selectedPlayId && normalizedCurrentPlay && (
+            <div className="bg-gray-700 p-4 rounded-lg">
           <h3 className="text-white font-bold mb-3">Phases for: {normalizedCurrentPlay.name}</h3>
           
           {/* Add New Phase */}
@@ -540,12 +544,11 @@ export default function GridGame() {
               No phases yet. Navigate to a step and add a phase label.
             </p>
           )}
-        </div>
-      )}
-      
-      
-      {/* Playback Controls */}
-      <div className="mb-4 bg-gray-800 p-4 rounded-lg">
+            </div>
+          )}
+          
+          {/* Playback Controls */}
+          <div className="bg-gray-700 p-4 rounded-lg">
         <div className="flex items-center gap-2 mb-3">
           <button
             onClick={stepBackward}
@@ -581,11 +584,48 @@ export default function GridGame() {
             onChange={(e) => setPlaySpeed(Number(e.target.value))}
             className="w-32"
           />
-          <span>{playSpeed}ms</span>
-        </div>
-      </div>
+            <span>{playSpeed}ms</span>
+          </div>
+          </div>
 
-      <div className="relative bg-black p-4 rounded-lg">
+          {/* Player Lists */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-gray-700 p-4 rounded">
+              <h3 className="font-bold mb-2 text-red-400">Defenders (X)</h3>
+              <div className="text-xs space-y-1 font-mono text-white">
+                {currentState.defenders.map(d => (
+                  <div 
+                    key={d.id} 
+                    className={`flex justify-between ${selectedPlayer === d.id ? 'text-yellow-400 font-bold' : ''}`}
+                  >
+                    <span>{d.id} [{d.displayChar || 'X'}]:</span>
+                    <span>({d.x}, {d.y})</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="bg-gray-700 p-4 rounded">
+              <h3 className="font-bold mb-2 text-green-400">Attackers (O)</h3>
+              <div className="text-xs space-y-1 font-mono text-white">
+                {currentState.attackers.map(a => (
+                  <div 
+                    key={a.id}
+                    className={`flex justify-between ${selectedPlayer === a.id ? 'text-yellow-400 font-bold' : ''}`}
+                  >
+                    <span>{a.id} [{a.displayChar || 'O'}]:</span>
+                    <span>({a.x}, {a.y})</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+        </div>
+        {/* End Sidebar */}
+
+        {/* Game Canvas - Right Side */}
+        <div className="flex-1 flex items-center justify-center p-4 bg-gray-900">
+          <div className="relative bg-black p-4 rounded-lg">
         <canvas
           ref={canvasRef}
           width={GRID_WIDTH * CELL_SIZE + LABEL_PADDING * 2}
@@ -593,41 +633,15 @@ export default function GridGame() {
           className="border border-gray-700 cursor-pointer"
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-        />
-      </div>
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+          />
+          </div>
+        </div>
+        {/* End Canvas */}
 
-      <div className="mt-4 grid grid-cols-2 gap-4 text-white max-w-4xl">
-        <div className="bg-gray-800 p-4 rounded">
-          <h3 className="font-bold mb-2 text-red-400">Defenders (X) - Red</h3>
-          <div className="text-xs space-y-1 font-mono">
-            {currentState.defenders.map(d => (
-              <div 
-                key={d.id} 
-                className={`flex justify-between ${selectedPlayer === d.id ? 'text-yellow-400 font-bold' : ''}`}
-              >
-                <span>{d.id} [{d.displayChar || 'X'}]:</span>
-                <span>({d.x}, {d.y})</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="bg-gray-800 p-4 rounded">
-          <h3 className="font-bold mb-2 text-green-400">Attackers (O) - Green</h3>
-          <div className="text-xs space-y-1 font-mono">
-            {currentState.attackers.map(a => (
-              <div 
-                key={a.id}
-                className={`flex justify-between ${selectedPlayer === a.id ? 'text-yellow-400 font-bold' : ''}`}
-              >
-                <span>{a.id} [{a.displayChar || 'O'}]:</span>
-                <span>({a.x}, {a.y})</span>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
+      {/* End Main Content */}
     </div>
   );
 }
