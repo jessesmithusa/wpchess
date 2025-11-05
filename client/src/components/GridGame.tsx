@@ -4,6 +4,7 @@ import { useGridGame, GameState } from '../lib/stores/useGridGame';
 const GRID_WIDTH = 16;
 const GRID_HEIGHT = 26;
 const CELL_SIZE = 30;
+const LABEL_PADDING = 20;
 
 // Example movement algorithm - defenders move up, attackers move down
 const exampleAlgorithm = (state: GameState): GameState => {
@@ -71,6 +72,10 @@ export default function GridGame() {
     ctx.fillStyle = '#1a1a1a';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    // Translate context to make room for labels
+    ctx.save();
+    ctx.translate(LABEL_PADDING, LABEL_PADDING);
+
     // Draw grid lines
     ctx.strokeStyle = '#333';
     ctx.lineWidth = 0.5;
@@ -87,16 +92,18 @@ export default function GridGame() {
       ctx.stroke();
     }
 
-    // Draw bottom goal (x: 7-9, y: 0-1)
+    // Draw bottom goal (x: 7-9, y: 0-1) - y=0 is at canvas bottom
+    // Canvas Y for grid y=0 is (GRID_HEIGHT - 1) * CELL_SIZE
+    // Canvas Y for grid y=1 is (GRID_HEIGHT - 2) * CELL_SIZE
     ctx.fillStyle = '#3B82F6';
     ctx.fillRect(
       7 * CELL_SIZE,
-      (GRID_HEIGHT - 1) * CELL_SIZE,
+      (GRID_HEIGHT - 2) * CELL_SIZE,
       3 * CELL_SIZE,
       2 * CELL_SIZE
     );
 
-    // Draw top goal (x: 7-9, y: 25-26)
+    // Draw top goal (x: 7-9, y: 25-26) - y=26 is at canvas top
     ctx.fillStyle = '#3B82F6';
     ctx.fillRect(
       7 * CELL_SIZE,
@@ -147,21 +154,31 @@ export default function GridGame() {
       ctx.fillText(player.id, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
     });
 
-    // Draw coordinate labels
+    ctx.restore();
+
+    // Draw coordinate labels outside the translated area
     ctx.fillStyle = '#888';
     ctx.font = '10px Arial';
     ctx.textAlign = 'center';
     
     // X-axis labels (bottom)
     for (let x = 0; x < GRID_WIDTH; x++) {
-      ctx.fillText(x.toString(), x * CELL_SIZE + CELL_SIZE / 2, GRID_HEIGHT * CELL_SIZE + 15);
+      ctx.fillText(
+        x.toString(),
+        LABEL_PADDING + x * CELL_SIZE + CELL_SIZE / 2,
+        LABEL_PADDING + GRID_HEIGHT * CELL_SIZE + 15
+      );
     }
     
     // Y-axis labels (left side)
     ctx.textAlign = 'right';
     for (let y = 0; y < GRID_HEIGHT; y++) {
-      const gridY = GRID_HEIGHT - y - 1;
-      ctx.fillText(y.toString(), -5, gridY * CELL_SIZE + CELL_SIZE / 2);
+      const canvasY = GRID_HEIGHT - y - 1;
+      ctx.fillText(
+        y.toString(),
+        LABEL_PADDING - 5,
+        LABEL_PADDING + canvasY * CELL_SIZE + CELL_SIZE / 2
+      );
     }
 
   }, [currentState]);
@@ -245,8 +262,8 @@ export default function GridGame() {
       <div className="relative bg-black p-4 rounded-lg">
         <canvas
           ref={canvasRef}
-          width={GRID_WIDTH * CELL_SIZE}
-          height={GRID_HEIGHT * CELL_SIZE}
+          width={GRID_WIDTH * CELL_SIZE + LABEL_PADDING * 2}
+          height={GRID_HEIGHT * CELL_SIZE + LABEL_PADDING * 2}
           className="border border-gray-700"
         />
       </div>
