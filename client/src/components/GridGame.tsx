@@ -624,7 +624,7 @@ export default function GridGame() {
         {/* End Sidebar */}
 
         {/* Game Canvas - Right Side */}
-        <div className="flex-1 flex items-center justify-center p-4 bg-gray-900">
+        <div className="flex-1 overflow-auto p-4 bg-gray-900 flex items-start justify-center">
           <div className="relative bg-black p-4 rounded-lg">
         <canvas
           ref={canvasRef}
