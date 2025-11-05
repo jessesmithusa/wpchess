@@ -14,10 +14,17 @@ export interface GameState {
   turn: number;
 }
 
+export interface Phase {
+  id: string;
+  label: string;
+  stepIndex: number;
+}
+
 export interface Play {
   id: string;
   name: string;
   steps: GameState[];
+  phases: Phase[];
 }
 
 interface GridGameStore {
@@ -60,6 +67,11 @@ interface GridGameStore {
   executePlay: () => void;
   pausePlay: () => void;
   goToPlayStep: (step: number) => void;
+  
+  // Phase management
+  addPhase: (playId: string, label: string, stepIndex: number) => void;
+  deletePhase: (playId: string, phaseId: string) => void;
+  jumpToPhase: (phaseId: string) => void;
 }
 
 const initialDefenders: Player[] = [
@@ -268,6 +280,7 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
       id: `play-${Date.now()}`,
       name: sanitizedName,
       steps: [...history],
+      phases: [],
     };
     
     set({
@@ -315,6 +328,62 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
       set({
         currentTurn: step,
         currentState: history[step],
+        currentPlayStep: step,
+      });
+    }
+  },
+
+  addPhase: (playId, label, stepIndex) => {
+    const { savedPlays } = get();
+    
+    const sanitizedLabel = label
+      .replace(/[^a-zA-Z]/g, '')
+      .slice(0, 115);
+    
+    if (!sanitizedLabel) return;
+    
+    const newPhase: Phase = {
+      id: `phase-${Date.now()}`,
+      label: sanitizedLabel,
+      stepIndex,
+    };
+    
+    const updatedPlays = savedPlays.map(play =>
+      play.id === playId
+        ? { ...play, phases: [...play.phases, newPhase] }
+        : play
+    );
+    
+    set({ savedPlays: updatedPlays });
+  },
+
+  deletePhase: (playId, phaseId) => {
+    const { savedPlays } = get();
+    
+    const updatedPlays = savedPlays.map(play =>
+      play.id === playId
+        ? { ...play, phases: play.phases.filter(p => p.id !== phaseId) }
+        : play
+    );
+    
+    set({ savedPlays: updatedPlays });
+  },
+
+  jumpToPhase: (phaseId) => {
+    const { selectedPlayId, savedPlays } = get();
+    if (!selectedPlayId) return;
+    
+    const selectedPlay = savedPlays.find(p => p.id === selectedPlayId);
+    if (!selectedPlay) return;
+    
+    const phase = selectedPlay.phases.find(p => p.id === phaseId);
+    if (!phase) return;
+    
+    const step = phase.stepIndex;
+    if (step >= 0 && step < selectedPlay.steps.length) {
+      set({
+        currentTurn: step,
+        currentState: selectedPlay.steps[step],
         currentPlayStep: step,
       });
     }

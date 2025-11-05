@@ -31,6 +31,7 @@ export default function GridGame() {
   const [lastClickTime, setLastClickTime] = useState<number>(0);
   const [lastClickedPlayer, setLastClickedPlayer] = useState<string | null>(null);
   const [playName, setPlayName] = useState<string>('');
+  const [phaseLabel, setPhaseLabel] = useState<string>('');
   
   const {
     currentState,
@@ -57,6 +58,9 @@ export default function GridGame() {
     deletePlay,
     executePlay,
     pausePlay,
+    addPhase,
+    deletePhase,
+    jumpToPhase,
   } = useGridGame();
 
   // Auto-play functionality (for play execution)
@@ -183,6 +187,23 @@ export default function GridGame() {
       executePlay();
     }
   };
+
+  // Phase handlers
+  const handlePhaseLabelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const sanitized = e.target.value
+      .replace(/[^a-zA-Z]/g, '')
+      .slice(0, 115);
+    setPhaseLabel(sanitized);
+  };
+
+  const handleAddPhase = () => {
+    if (selectedPlayId && phaseLabel.trim()) {
+      addPhase(selectedPlayId, phaseLabel, currentTurn);
+      setPhaseLabel('');
+    }
+  };
+
+  const currentPlay = savedPlays.find(p => p.id === selectedPlayId);
 
   // Render grid
   useEffect(() => {
@@ -443,6 +464,84 @@ export default function GridGame() {
           </div>
         )}
       </div>
+
+      {/* Phase Management */}
+      {selectedPlayId && currentPlay && (
+        <div className="mb-4 bg-gray-800 p-4 rounded-lg">
+          <h3 className="text-white font-bold mb-3">Phases for: {currentPlay.name}</h3>
+          
+          {/* Add New Phase */}
+          <div className="flex gap-2 mb-3">
+            <input
+              type="text"
+              value={phaseLabel}
+              onChange={handlePhaseLabelChange}
+              placeholder="Phase label (letters only)"
+              className="flex-1 px-3 py-2 bg-gray-700 text-white rounded border border-gray-600 focus:outline-none focus:border-blue-500"
+              maxLength={115}
+            />
+            <button
+              onClick={handleAddPhase}
+              disabled={!phaseLabel.trim()}
+              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed"
+            >
+              Add Phase at Step {currentTurn + 1}
+            </button>
+          </div>
+
+          {/* Select Phase */}
+          {currentPlay.phases.length > 0 && (
+            <div className="flex gap-2 items-center mb-2">
+              <select
+                onChange={(e) => e.target.value && jumpToPhase(e.target.value)}
+                className="flex-1 px-3 py-2 bg-gray-700 text-white rounded border border-gray-600 focus:outline-none focus:border-blue-500"
+                defaultValue=""
+              >
+                <option value="">Jump to phase...</option>
+                {currentPlay.phases
+                  .sort((a, b) => a.stepIndex - b.stepIndex)
+                  .map(phase => (
+                    <option key={phase.id} value={phase.id}>
+                      {phase.label} (Step {phase.stepIndex + 1})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+
+          {/* Display Phases */}
+          {currentPlay.phases.length > 0 ? (
+            <div className="space-y-1 mt-2">
+              <p className="text-gray-400 text-sm">Saved Phases:</p>
+              {currentPlay.phases
+                .sort((a, b) => a.stepIndex - b.stepIndex)
+                .map(phase => (
+                  <div 
+                    key={phase.id} 
+                    className="flex justify-between items-center bg-gray-700 px-3 py-2 rounded text-white text-sm"
+                  >
+                    <span>{phase.label} - Step {phase.stepIndex + 1}</span>
+                    <button
+                      onClick={() => {
+                        if (confirm(`Delete phase "${phase.label}"?`)) {
+                          deletePhase(selectedPlayId, phase.id);
+                        }
+                      }}
+                      className="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-xs"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+            </div>
+          ) : (
+            <p className="text-gray-400 text-sm">
+              No phases yet. Navigate to a step and add a phase label.
+            </p>
+          )}
+        </div>
+      )}
+      
       
       {/* Playback Controls */}
       <div className="mb-4 bg-gray-800 p-4 rounded-lg">
