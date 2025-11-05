@@ -204,6 +204,7 @@ export default function GridGame() {
   };
 
   const currentPlay = savedPlays.find(p => p.id === selectedPlayId);
+  const normalizedCurrentPlay = currentPlay ? { ...currentPlay, phases: currentPlay.phases || [] } : null;
 
   // Render grid
   useEffect(() => {
@@ -466,9 +467,9 @@ export default function GridGame() {
       </div>
 
       {/* Phase Management */}
-      {selectedPlayId && currentPlay && (
+      {selectedPlayId && normalizedCurrentPlay && (
         <div className="mb-4 bg-gray-800 p-4 rounded-lg">
-          <h3 className="text-white font-bold mb-3">Phases for: {currentPlay.name}</h3>
+          <h3 className="text-white font-bold mb-3">Phases for: {normalizedCurrentPlay.name}</h3>
           
           {/* Add New Phase */}
           <div className="flex gap-2 mb-3">
@@ -490,7 +491,7 @@ export default function GridGame() {
           </div>
 
           {/* Select Phase */}
-          {currentPlay.phases.length > 0 && (
+          {normalizedCurrentPlay.phases.length > 0 && (
             <div className="flex gap-2 items-center mb-2">
               <select
                 onChange={(e) => e.target.value && jumpToPhase(e.target.value)}
@@ -498,7 +499,7 @@ export default function GridGame() {
                 defaultValue=""
               >
                 <option value="">Jump to phase...</option>
-                {currentPlay.phases
+                {normalizedCurrentPlay.phases
                   .sort((a, b) => a.stepIndex - b.stepIndex)
                   .map(phase => (
                     <option key={phase.id} value={phase.id}>
@@ -510,10 +511,10 @@ export default function GridGame() {
           )}
 
           {/* Display Phases */}
-          {currentPlay.phases.length > 0 ? (
+          {normalizedCurrentPlay.phases.length > 0 ? (
             <div className="space-y-1 mt-2">
               <p className="text-gray-400 text-sm">Saved Phases:</p>
-              {currentPlay.phases
+              {normalizedCurrentPlay.phases
                 .sort((a, b) => a.stepIndex - b.stepIndex)
                 .map(phase => (
                   <div 

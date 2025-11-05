@@ -289,7 +289,20 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
   },
 
   selectPlay: (playId) => {
-    set({ selectedPlayId: playId, currentPlayStep: 0 });
+    const { savedPlays } = get();
+    const selectedPlay = savedPlays.find(p => p.id === playId);
+    
+    if (selectedPlay) {
+      set({
+        selectedPlayId: playId,
+        currentPlayStep: 0,
+        history: selectedPlay.steps,
+        currentTurn: 0,
+        currentState: selectedPlay.steps[0],
+      });
+    } else {
+      set({ selectedPlayId: playId, currentPlayStep: 0 });
+    }
   },
 
   deletePlay: (playId) => {
@@ -342,6 +355,9 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
     
     if (!sanitizedLabel) return;
     
+    const targetPlay = savedPlays.find(p => p.id === playId);
+    if (!targetPlay || stepIndex < 0 || stepIndex >= targetPlay.steps.length) return;
+    
     const newPhase: Phase = {
       id: `phase-${Date.now()}`,
       label: sanitizedLabel,
@@ -350,7 +366,7 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
     
     const updatedPlays = savedPlays.map(play =>
       play.id === playId
-        ? { ...play, phases: [...play.phases, newPhase] }
+        ? { ...play, phases: [...(play.phases || []), newPhase] }
         : play
     );
     
@@ -362,7 +378,7 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
     
     const updatedPlays = savedPlays.map(play =>
       play.id === playId
-        ? { ...play, phases: play.phases.filter(p => p.id !== phaseId) }
+        ? { ...play, phases: (play.phases || []).filter(p => p.id !== phaseId) }
         : play
     );
     
@@ -376,12 +392,13 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
     const selectedPlay = savedPlays.find(p => p.id === selectedPlayId);
     if (!selectedPlay) return;
     
-    const phase = selectedPlay.phases.find(p => p.id === phaseId);
+    const phase = selectedPlay.phases?.find(p => p.id === phaseId);
     if (!phase) return;
     
     const step = phase.stepIndex;
     if (step >= 0 && step < selectedPlay.steps.length) {
       set({
+        history: selectedPlay.steps,
         currentTurn: step,
         currentState: selectedPlay.steps[step],
         currentPlayStep: step,
