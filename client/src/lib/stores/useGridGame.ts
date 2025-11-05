@@ -5,7 +5,7 @@ export interface Player {
   y: number;
   type: 'O' | 'X';
   id: string;
-  label?: string;
+  displayChar?: string;
 }
 
 export interface GameState {
@@ -179,40 +179,49 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
   },
 
   updatePlayerLabel: (playerId, label) => {
-    const { currentState } = get();
+    const { currentState, history, currentTurn } = get();
     
-    const newDefenders = currentState.defenders.map(p =>
-      p.id === playerId ? { ...p, label } : p
-    );
-    const newAttackers = currentState.attackers.map(p =>
-      p.id === playerId ? { ...p, label } : p
-    );
+    const sanitizedLabel = label.charAt(0);
+    
+    const updatePlayers = (state: GameState): GameState => ({
+      ...state,
+      defenders: state.defenders.map(p =>
+        p.id === playerId ? { ...p, displayChar: sanitizedLabel } : p
+      ),
+      attackers: state.attackers.map(p =>
+        p.id === playerId ? { ...p, displayChar: sanitizedLabel } : p
+      ),
+    });
+    
+    const newCurrentState = updatePlayers(currentState);
+    const newHistory = history.map(updatePlayers);
     
     set({
-      currentState: {
-        ...currentState,
-        defenders: newDefenders,
-        attackers: newAttackers,
-      },
+      currentState: newCurrentState,
+      history: newHistory,
     });
   },
 
   updatePlayerPosition: (playerId, x, y) => {
-    const { currentState } = get();
+    const { currentState, history, currentTurn } = get();
     
-    const newDefenders = currentState.defenders.map(p =>
-      p.id === playerId ? { ...p, x, y } : p
-    );
-    const newAttackers = currentState.attackers.map(p =>
-      p.id === playerId ? { ...p, x, y } : p
-    );
+    const updatePlayers = (state: GameState): GameState => ({
+      ...state,
+      defenders: state.defenders.map(p =>
+        p.id === playerId ? { ...p, x, y } : p
+      ),
+      attackers: state.attackers.map(p =>
+        p.id === playerId ? { ...p, x, y } : p
+      ),
+    });
     
-    const newState: GameState = {
-      defenders: newDefenders,
-      attackers: newAttackers,
-      turn: currentState.turn,
-    };
+    const newCurrentState = updatePlayers(currentState);
+    const newHistory = [...history.slice(0, currentTurn + 1), newCurrentState];
     
-    set({ currentState: newState });
+    set({
+      currentState: newCurrentState,
+      history: newHistory,
+      currentTurn: newHistory.length - 1,
+    });
   },
 }));

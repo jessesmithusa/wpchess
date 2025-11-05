@@ -71,10 +71,16 @@ export default function GridGame() {
   // Keyboard input for labeling
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
-      if (!selectedPlayer) return;
+      if (!selectedPlayer) {
+        console.log('No player selected');
+        return;
+      }
       
-      const validKeys = ['1', '2', '3', '5', '6', 'c'];
+      const validKeys = ['1', '2', '3', '5', '6', 'c', 'C'];
+      console.log('Key pressed:', e.key, 'Valid:', validKeys.includes(e.key));
+      
       if (validKeys.includes(e.key)) {
+        console.log('Updating player label:', selectedPlayer, 'with:', e.key);
         updatePlayerLabel(selectedPlayer, e.key);
       }
     };
@@ -230,12 +236,13 @@ export default function GridGame() {
       ctx.font = 'bold 14px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('X', player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
       
-      // Draw player ID and label
+      const displayChar = player.displayChar || 'X';
+      ctx.fillText(displayChar, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
+      
+      // Draw player ID below
       ctx.font = '8px Arial';
-      const label = player.label ? `${player.id}${player.label}` : player.id;
-      ctx.fillText(label, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
+      ctx.fillText(player.id, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
     });
 
     // Draw attackers (O)
@@ -266,12 +273,13 @@ export default function GridGame() {
       ctx.font = 'bold 14px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('O', player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
       
-      // Draw player ID and label
+      const displayChar = player.displayChar || 'O';
+      ctx.fillText(displayChar, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
+      
+      // Draw player ID below
       ctx.font = '8px Arial';
-      const label = player.label ? `${player.id}${player.label}` : player.id;
-      ctx.fillText(label, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
+      ctx.fillText(player.id, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
     });
 
     ctx.restore();
@@ -315,12 +323,12 @@ export default function GridGame() {
         </p>
         {selectedPlayer && (
           <p className="text-sm text-yellow-400 font-bold mt-2">
-            Selected: {selectedPlayer} - Press 1,2,3,5,6,c to label
+            Selected: {selectedPlayer} - Press 1,2,3,5,6,c to change display character
           </p>
         )}
         {!selectedPlayer && (
           <p className="text-sm text-gray-500 mt-2">
-            Click & drag to move | Double-click to select/label
+            Click & drag to move | Double-click to select, then press keys to change character
           </p>
         )}
       </div>
@@ -411,7 +419,7 @@ export default function GridGame() {
                 key={d.id} 
                 className={`flex justify-between ${selectedPlayer === d.id ? 'text-yellow-400 font-bold' : ''}`}
               >
-                <span>{d.label ? `${d.id}${d.label}` : d.id}:</span>
+                <span>{d.id} [{d.displayChar || 'X'}]:</span>
                 <span>({d.x}, {d.y})</span>
               </div>
             ))}
@@ -425,7 +433,7 @@ export default function GridGame() {
                 key={a.id}
                 className={`flex justify-between ${selectedPlayer === a.id ? 'text-yellow-400 font-bold' : ''}`}
               >
-                <span>{a.label ? `${a.id}${a.label}` : a.id}:</span>
+                <span>{a.id} [{a.displayChar || 'O'}]:</span>
                 <span>({a.x}, {a.y})</span>
               </div>
             ))}
