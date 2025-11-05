@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { useGridGame, GameState } from '../lib/stores/useGridGame';
+import { useEffect, useRef, useState } from 'react';
+import { useGridGame, GameState, Player } from '../lib/stores/useGridGame';
 
 const GRID_WIDTH = 16;
 const GRID_HEIGHT = 26;
@@ -27,12 +27,17 @@ const exampleAlgorithm = (state: GameState): GameState => {
 
 export default function GridGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [draggedPlayer, setDraggedPlayer] = useState<string | null>(null);
+  const [lastClickTime, setLastClickTime] = useState<number>(0);
+  const [lastClickedPlayer, setLastClickedPlayer] = useState<string | null>(null);
+  
   const {
     currentState,
     currentTurn,
     history,
     isPlaying,
     playSpeed,
+    selectedPlayer,
     stepForward,
     stepBackward,
     play,
@@ -40,6 +45,9 @@ export default function GridGame() {
     reset,
     executeTurn,
     setPlaySpeed,
+    selectPlayer,
+    updatePlayerLabel,
+    updatePlayerPosition,
   } = useGridGame();
 
   // Auto-play functionality
@@ -59,6 +67,88 @@ export default function GridGame() {
 
     return () => clearInterval(interval);
   }, [isPlaying, playSpeed]);
+
+  // Keyboard input for labeling
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (!selectedPlayer) return;
+      
+      const validKeys = ['1', '2', '3', '5', '6', 'c'];
+      if (validKeys.includes(e.key)) {
+        updatePlayerLabel(selectedPlayer, e.key);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [selectedPlayer, updatePlayerLabel]);
+
+  // Helper function to get player at position
+  const getPlayerAtPosition = (gridX: number, gridY: number): Player | null => {
+    const allPlayers = [...currentState.defenders, ...currentState.attackers];
+    return allPlayers.find(p => p.x === gridX && p.y === gridY) || null;
+  };
+
+  // Convert canvas coordinates to grid coordinates
+  const canvasToGrid = (canvasX: number, canvasY: number): { x: number, y: number } | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = canvasX - rect.left - LABEL_PADDING;
+    const y = canvasY - rect.top - LABEL_PADDING;
+
+    const gridX = Math.floor(x / CELL_SIZE);
+    const gridY = GRID_HEIGHT - 1 - Math.floor(y / CELL_SIZE);
+
+    if (gridX >= 0 && gridX < GRID_WIDTH && gridY >= 0 && gridY < GRID_HEIGHT) {
+      return { x: gridX, y: gridY };
+    }
+    return null;
+  };
+
+  // Mouse event handlers
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const gridPos = canvasToGrid(e.clientX, e.clientY);
+    if (!gridPos) return;
+
+    const player = getPlayerAtPosition(gridPos.x, gridPos.y);
+    if (!player) return;
+
+    // Check for double-click
+    const currentTime = Date.now();
+    const isDoubleClick = 
+      currentTime - lastClickTime < 300 && 
+      lastClickedPlayer === player.id;
+
+    if (isDoubleClick) {
+      // Double-click: select/deselect player
+      if (selectedPlayer === player.id) {
+        selectPlayer(null);
+      } else {
+        selectPlayer(player.id);
+      }
+    } else {
+      // Single click: start dragging
+      setDraggedPlayer(player.id);
+    }
+
+    setLastClickTime(currentTime);
+    setLastClickedPlayer(player.id);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!draggedPlayer) return;
+
+    const gridPos = canvasToGrid(e.clientX, e.clientY);
+    if (!gridPos) return;
+
+    updatePlayerPosition(draggedPlayer, gridPos.x, gridPos.y);
+  };
+
+  const handleMouseUp = () => {
+    setDraggedPlayer(null);
+  };
 
   // Render grid
   useEffect(() => {
@@ -115,6 +205,20 @@ export default function GridGame() {
     // Draw defenders (X)
     currentState.defenders.forEach(player => {
       const canvasY = GRID_HEIGHT - player.y - 1;
+      const isSelected = selectedPlayer === player.id;
+      
+      // Draw selection highlight
+      if (isSelected) {
+        ctx.strokeStyle = '#FFFF00';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(
+          player.x * CELL_SIZE + 2,
+          canvasY * CELL_SIZE + 2,
+          CELL_SIZE - 4,
+          CELL_SIZE - 4
+        );
+      }
+      
       ctx.fillStyle = '#EF4444';
       ctx.fillRect(
         player.x * CELL_SIZE + 5,
@@ -128,14 +232,29 @@ export default function GridGame() {
       ctx.textBaseline = 'middle';
       ctx.fillText('X', player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
       
-      // Draw player ID
+      // Draw player ID and label
       ctx.font = '8px Arial';
-      ctx.fillText(player.id, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
+      const label = player.label ? `${player.id}${player.label}` : player.id;
+      ctx.fillText(label, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
     });
 
     // Draw attackers (O)
     currentState.attackers.forEach(player => {
       const canvasY = GRID_HEIGHT - player.y - 1;
+      const isSelected = selectedPlayer === player.id;
+      
+      // Draw selection highlight
+      if (isSelected) {
+        ctx.strokeStyle = '#FFFF00';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(
+          player.x * CELL_SIZE + 2,
+          canvasY * CELL_SIZE + 2,
+          CELL_SIZE - 4,
+          CELL_SIZE - 4
+        );
+      }
+      
       ctx.fillStyle = '#10B981';
       ctx.fillRect(
         player.x * CELL_SIZE + 5,
@@ -149,9 +268,10 @@ export default function GridGame() {
       ctx.textBaseline = 'middle';
       ctx.fillText('O', player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE / 2);
       
-      // Draw player ID
+      // Draw player ID and label
       ctx.font = '8px Arial';
-      ctx.fillText(player.id, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
+      const label = player.label ? `${player.id}${player.label}` : player.id;
+      ctx.fillText(label, player.x * CELL_SIZE + CELL_SIZE / 2, canvasY * CELL_SIZE + CELL_SIZE - 8);
     });
 
     ctx.restore();
@@ -181,7 +301,7 @@ export default function GridGame() {
       );
     }
 
-  }, [currentState]);
+  }, [currentState, selectedPlayer]);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 p-4">
@@ -193,6 +313,16 @@ export default function GridGame() {
         <p className="text-sm text-gray-400">
           Turn: {currentTurn} / {history.length - 1}
         </p>
+        {selectedPlayer && (
+          <p className="text-sm text-yellow-400 font-bold mt-2">
+            Selected: {selectedPlayer} - Press 1,2,3,5,6,c to label
+          </p>
+        )}
+        {!selectedPlayer && (
+          <p className="text-sm text-gray-500 mt-2">
+            Click & drag to move | Double-click to select/label
+          </p>
+        )}
       </div>
       
       {/* Playback Controls */}
@@ -264,7 +394,11 @@ export default function GridGame() {
           ref={canvasRef}
           width={GRID_WIDTH * CELL_SIZE + LABEL_PADDING * 2}
           height={GRID_HEIGHT * CELL_SIZE + LABEL_PADDING * 2}
-          className="border border-gray-700"
+          className="border border-gray-700 cursor-pointer"
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
         />
       </div>
 
@@ -273,8 +407,11 @@ export default function GridGame() {
           <h3 className="font-bold mb-2 text-red-400">Defenders (X) - Red</h3>
           <div className="text-xs space-y-1 font-mono">
             {currentState.defenders.map(d => (
-              <div key={d.id} className="flex justify-between">
-                <span>{d.id}:</span>
+              <div 
+                key={d.id} 
+                className={`flex justify-between ${selectedPlayer === d.id ? 'text-yellow-400 font-bold' : ''}`}
+              >
+                <span>{d.label ? `${d.id}${d.label}` : d.id}:</span>
                 <span>({d.x}, {d.y})</span>
               </div>
             ))}
@@ -284,8 +421,11 @@ export default function GridGame() {
           <h3 className="font-bold mb-2 text-green-400">Attackers (O) - Green</h3>
           <div className="text-xs space-y-1 font-mono">
             {currentState.attackers.map(a => (
-              <div key={a.id} className="flex justify-between">
-                <span>{a.id}:</span>
+              <div 
+                key={a.id}
+                className={`flex justify-between ${selectedPlayer === a.id ? 'text-yellow-400 font-bold' : ''}`}
+              >
+                <span>{a.label ? `${a.id}${a.label}` : a.id}:</span>
                 <span>({a.x}, {a.y})</span>
               </div>
             ))}
