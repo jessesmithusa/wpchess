@@ -383,9 +383,9 @@ export default function GridGame() {
       </div>
 
       {/* Main Content - Sidebar + Game */}
-      <div className="flex flex-col lg:flex-row min-h-[calc(100vh-140px)]">
+      <div className="flex flex-col lg:flex-row lg:min-h-[calc(100vh-140px)]">
         {/* Sidebar - Admin Controls */}
-        <div className="w-full lg:w-96 bg-gray-800 overflow-y-auto p-4 space-y-4 max-h-[calc(100vh-140px)]">
+        <div className="w-full lg:w-96 bg-gray-800 overflow-y-auto p-4 space-y-4 lg:max-h-[calc(100vh-140px)]">
           
           {/* Play Management */}
           <div className="bg-gray-700 p-4 rounded-lg">
@@ -624,7 +624,7 @@ export default function GridGame() {
         {/* End Sidebar */}
 
         {/* Game Canvas - Right Side */}
-        <div className="flex-1 overflow-auto p-4 bg-gray-900 flex items-start justify-center">
+        <div className="w-full lg:flex-1 overflow-auto p-4 bg-gray-900 flex items-start justify-center min-h-[600px]">
           <div className="relative bg-black p-4 rounded-lg">
         <canvas
           ref={canvasRef}
