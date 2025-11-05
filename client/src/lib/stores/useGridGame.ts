@@ -14,6 +14,12 @@ export interface GameState {
   turn: number;
 }
 
+export interface Play {
+  id: string;
+  name: string;
+  steps: GameState[];
+}
+
 interface GridGameStore {
   currentState: GameState;
   history: GameState[];
@@ -21,6 +27,12 @@ interface GridGameStore {
   isPlaying: boolean;
   playSpeed: number;
   selectedPlayer: string | null;
+  
+  // Play system
+  savedPlays: Play[];
+  selectedPlayId: string | null;
+  isPlayingPlay: boolean;
+  currentPlayStep: number;
   
   // Actions
   setPlayers: (defenders: Player[], attackers: Player[]) => void;
@@ -40,6 +52,13 @@ interface GridGameStore {
   selectPlayer: (playerId: string | null) => void;
   updatePlayerLabel: (playerId: string, label: string) => void;
   updatePlayerPosition: (playerId: string, x: number, y: number) => void;
+  
+  // Play management
+  savePlay: (name: string) => void;
+  selectPlay: (playId: string | null) => void;
+  deletePlay: (playId: string) => void;
+  executePlay: () => void;
+  pausePlay: () => void;
 }
 
 const initialDefenders: Player[] = [
@@ -73,6 +92,12 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
   isPlaying: false,
   playSpeed: 1000,
   selectedPlayer: null,
+  
+  // Play system
+  savedPlays: [],
+  selectedPlayId: null,
+  isPlayingPlay: false,
+  currentPlayStep: 0,
 
   setPlayers: (defenders, attackers) => {
     const newState: GameState = {
@@ -223,5 +248,57 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
       history: newHistory,
       currentTurn: newHistory.length - 1,
     });
+  },
+
+  savePlay: (name) => {
+    const { history, savedPlays } = get();
+    
+    const sanitizedName = name
+      .replace(/[^a-zA-Z]/g, '')
+      .slice(0, 115);
+    
+    if (!sanitizedName) return;
+    
+    const newPlay: Play = {
+      id: `play-${Date.now()}`,
+      name: sanitizedName,
+      steps: [...history],
+    };
+    
+    set({
+      savedPlays: [...savedPlays, newPlay],
+    });
+  },
+
+  selectPlay: (playId) => {
+    set({ selectedPlayId: playId, currentPlayStep: 0 });
+  },
+
+  deletePlay: (playId) => {
+    const { savedPlays } = get();
+    set({
+      savedPlays: savedPlays.filter(p => p.id !== playId),
+      selectedPlayId: get().selectedPlayId === playId ? null : get().selectedPlayId,
+    });
+  },
+
+  executePlay: () => {
+    const { selectedPlayId, savedPlays } = get();
+    if (!selectedPlayId) return;
+    
+    const selectedPlay = savedPlays.find(p => p.id === selectedPlayId);
+    if (!selectedPlay || selectedPlay.steps.length === 0) return;
+    
+    set({
+      isPlayingPlay: true,
+      currentPlayStep: 0,
+      currentState: selectedPlay.steps[0],
+      history: selectedPlay.steps,
+      currentTurn: 0,
+    });
+  },
+
+  pausePlay: () => {
+    set({ isPlayingPlay: false });
   },
 }));

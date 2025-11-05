@@ -30,6 +30,7 @@ export default function GridGame() {
   const [draggedPlayer, setDraggedPlayer] = useState<string | null>(null);
   const [lastClickTime, setLastClickTime] = useState<number>(0);
   const [lastClickedPlayer, setLastClickedPlayer] = useState<string | null>(null);
+  const [playName, setPlayName] = useState<string>('');
   
   const {
     currentState,
@@ -38,6 +39,9 @@ export default function GridGame() {
     isPlaying,
     playSpeed,
     selectedPlayer,
+    savedPlays,
+    selectedPlayId,
+    isPlayingPlay,
     stepForward,
     stepBackward,
     play,
@@ -48,25 +52,28 @@ export default function GridGame() {
     selectPlayer,
     updatePlayerLabel,
     updatePlayerPosition,
+    savePlay,
+    selectPlay,
+    deletePlay,
+    executePlay,
+    pausePlay,
   } = useGridGame();
 
-  // Auto-play functionality
+  // Auto-play functionality (for play execution)
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlayingPlay) return;
     
     const interval = setInterval(() => {
       const state = useGridGame.getState();
       if (state.currentTurn >= state.history.length - 1) {
-        // Execute new turn
-        state.executeTurn(exampleAlgorithm);
+        state.pausePlay();
       } else {
-        // Step forward through history
         state.stepForward();
       }
     }, playSpeed);
 
     return () => clearInterval(interval);
-  }, [isPlaying, playSpeed]);
+  }, [isPlayingPlay, playSpeed]);
 
   // Keyboard input for labeling
   useEffect(() => {
@@ -154,6 +161,27 @@ export default function GridGame() {
 
   const handleMouseUp = () => {
     setDraggedPlayer(null);
+  };
+
+  // Play name input handler with sanitization
+  const handlePlayNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const sanitized = e.target.value
+      .replace(/[^a-zA-Z]/g, '')
+      .slice(0, 115);
+    setPlayName(sanitized);
+  };
+
+  const handleSavePlay = () => {
+    if (playName.trim()) {
+      savePlay(playName);
+      setPlayName('');
+    }
+  };
+
+  const handleExecutePlay = () => {
+    if (selectedPlayId) {
+      executePlay();
+    }
   };
 
   // Render grid
@@ -332,6 +360,82 @@ export default function GridGame() {
           </p>
         )}
       </div>
+
+      {/* Play Management */}
+      <div className="mb-4 bg-gray-800 p-4 rounded-lg">
+        <h3 className="text-white font-bold mb-3">Saved Plays</h3>
+        
+        {/* Save New Play */}
+        <div className="flex gap-2 mb-3">
+          <input
+            type="text"
+            value={playName}
+            onChange={handlePlayNameChange}
+            placeholder="Enter play name (letters only)"
+            className="flex-1 px-3 py-2 bg-gray-700 text-white rounded border border-gray-600 focus:outline-none focus:border-blue-500"
+            maxLength={115}
+          />
+          <button
+            onClick={handleSavePlay}
+            disabled={!playName.trim()}
+            className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed"
+          >
+            Save Play
+          </button>
+        </div>
+
+        {/* Select and Execute Play */}
+        <div className="flex gap-2 items-center">
+          <select
+            value={selectedPlayId || ''}
+            onChange={(e) => selectPlay(e.target.value || null)}
+            className="flex-1 px-3 py-2 bg-gray-700 text-white rounded border border-gray-600 focus:outline-none focus:border-blue-500"
+          >
+            <option value="">Select a play...</option>
+            {savedPlays.map(play => (
+              <option key={play.id} value={play.id}>
+                {play.name} ({play.steps.length} steps)
+              </option>
+            ))}
+          </select>
+          
+          <button
+            onClick={handleExecutePlay}
+            disabled={!selectedPlayId || isPlayingPlay}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed"
+          >
+            Execute Play
+          </button>
+          
+          {isPlayingPlay ? (
+            <button
+              onClick={pausePlay}
+              className="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700"
+            >
+              Pause
+            </button>
+          ) : null}
+          
+          {selectedPlayId && (
+            <button
+              onClick={() => {
+                if (confirm('Delete this play?')) {
+                  deletePlay(selectedPlayId);
+                }
+              }}
+              className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+            >
+              Delete
+            </button>
+          )}
+        </div>
+
+        {savedPlays.length === 0 && (
+          <p className="text-gray-400 text-sm mt-2">
+            No saved plays. Arrange players and use the timeline, then save as a play.
+          </p>
+        )}
+      </div>
       
       {/* Playback Controls */}
       <div className="mb-4 bg-gray-800 p-4 rounded-lg">
@@ -344,34 +448,11 @@ export default function GridGame() {
             ⏮ Step Back
           </button>
           
-          {isPlaying ? (
-            <button
-              onClick={pause}
-              className="px-6 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700"
-            >
-              ⏸ Pause
-            </button>
-          ) : (
-            <button
-              onClick={play}
-              className="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-            >
-              ▶ Play
-            </button>
-          )}
-          
           <button
             onClick={stepForward}
             className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
           >
             Step Forward ⏭
-          </button>
-          
-          <button
-            onClick={() => executeTurn(exampleAlgorithm)}
-            className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
-          >
-            Execute Turn
           </button>
           
           <button
