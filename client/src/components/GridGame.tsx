@@ -642,6 +642,11 @@ export default function GridGame() {
 
       </div>
       {/* End Main Content */}
+      
+      {/* Footer */}
+      <div className="bg-gray-800 border-t border-gray-700 p-6 text-center">
+        <p className="text-gray-400 text-sm">WATER POLO GAME 2025</p>
+      </div>
     </div>
   );
 }
