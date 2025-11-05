@@ -435,6 +435,13 @@ export default function GridGame() {
             No saved plays. Arrange players and use the timeline, then save as a play.
           </p>
         )}
+
+        {isPlayingPlay && selectedPlayId && (
+          <div className="mt-3 text-white text-sm">
+            <p>Playing: {savedPlays.find(p => p.id === selectedPlayId)?.name}</p>
+            <p>Step {currentTurn + 1} of {history.length}</p>
+          </div>
+        )}
       </div>
       
       {/* Playback Controls */}

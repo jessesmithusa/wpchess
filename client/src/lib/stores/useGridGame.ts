@@ -59,6 +59,7 @@ interface GridGameStore {
   deletePlay: (playId: string) => void;
   executePlay: () => void;
   pausePlay: () => void;
+  goToPlayStep: (step: number) => void;
 }
 
 const initialDefenders: Player[] = [
@@ -113,23 +114,25 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
   },
 
   stepForward: () => {
-    const { currentTurn, history } = get();
+    const { currentTurn, history, isPlayingPlay } = get();
     if (currentTurn < history.length - 1) {
       const nextTurn = currentTurn + 1;
       set({
         currentTurn: nextTurn,
         currentState: history[nextTurn],
+        currentPlayStep: isPlayingPlay ? nextTurn : get().currentPlayStep,
       });
     }
   },
 
   stepBackward: () => {
-    const { currentTurn, history } = get();
+    const { currentTurn, history, isPlayingPlay } = get();
     if (currentTurn > 0) {
       const prevTurn = currentTurn - 1;
       set({
         currentTurn: prevTurn,
         currentState: history[prevTurn],
+        currentPlayStep: isPlayingPlay ? prevTurn : get().currentPlayStep,
       });
     }
   },
@@ -148,6 +151,8 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
       history: [initialState],
       currentTurn: 0,
       isPlaying: false,
+      isPlayingPlay: false,
+      currentPlayStep: 0,
     });
   },
 
@@ -299,6 +304,19 @@ export const useGridGame = create<GridGameStore>((set, get) => ({
   },
 
   pausePlay: () => {
-    set({ isPlayingPlay: false });
+    set({ 
+      isPlayingPlay: false,
+    });
+  },
+
+  goToPlayStep: (step: number) => {
+    const { history } = get();
+    if (step >= 0 && step < history.length) {
+      set({
+        currentTurn: step,
+        currentState: history[step],
+        currentPlayStep: step,
+      });
+    }
   },
 }));
